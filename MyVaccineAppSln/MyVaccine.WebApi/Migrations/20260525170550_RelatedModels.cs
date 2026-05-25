@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace MyVaccine.WebApi.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialMigration : Migration
+    public partial class RelatedModels : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -30,6 +30,7 @@ namespace MyVaccine.WebApi.Migrations
                 columns: table => new
                 {
                     Id = table.Column<string>(type: "nvarchar(450)", nullable: false),
+                    Discriminator = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     UserName = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
                     NormalizedUserName = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
                     Email = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
@@ -61,21 +62,6 @@ namespace MyVaccine.WebApi.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_FamilyGroups", x => x.FamilyGroupId);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "Users",
-                columns: table => new
-                {
-                    UserId = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    UserName = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
-                    Email = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
-                    Password = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Users", x => x.UserId);
                 });
 
             migrationBuilder.CreateTable(
@@ -212,6 +198,51 @@ namespace MyVaccine.WebApi.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "Users",
+                columns: table => new
+                {
+                    UserId = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    FirstName = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
+                    LastName = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
+                    AspNetUserId = table.Column<string>(type: "nvarchar(450)", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Users", x => x.UserId);
+                    table.ForeignKey(
+                        name: "FK_Users_AspNetUsers_AspNetUserId",
+                        column: x => x.AspNetUserId,
+                        principalTable: "AspNetUsers",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "VaccineCategoryVaccines",
+                columns: table => new
+                {
+                    CategoriesVaccineCategoryId = table.Column<int>(type: "int", nullable: false),
+                    VaccinesVaccineId = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_VaccineCategoryVaccines", x => new { x.CategoriesVaccineCategoryId, x.VaccinesVaccineId });
+                    table.ForeignKey(
+                        name: "FK_VaccineCategoryVaccines_VaccineCategories_CategoriesVaccineCategoryId",
+                        column: x => x.CategoriesVaccineCategoryId,
+                        principalTable: "VaccineCategories",
+                        principalColumn: "VaccineCategoryId",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_VaccineCategoryVaccines_Vaccines_VaccinesVaccineId",
+                        column: x => x.VaccinesVaccineId,
+                        principalTable: "Vaccines",
+                        principalColumn: "VaccineId",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Allergies",
                 columns: table => new
                 {
@@ -273,30 +304,6 @@ namespace MyVaccine.WebApi.Migrations
                         column: x => x.UsersUserId,
                         principalTable: "Users",
                         principalColumn: "UserId",
-                        onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "VaccineCategoryVaccines",
-                columns: table => new
-                {
-                    CategoriesVaccineCategoryId = table.Column<int>(type: "int", nullable: false),
-                    VaccinesVaccineId = table.Column<int>(type: "int", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_VaccineCategoryVaccines", x => new { x.CategoriesVaccineCategoryId, x.VaccinesVaccineId });
-                    table.ForeignKey(
-                        name: "FK_VaccineCategoryVaccines_VaccineCategories_CategoriesVaccineCategoryId",
-                        column: x => x.CategoriesVaccineCategoryId,
-                        principalTable: "VaccineCategories",
-                        principalColumn: "VaccineCategoryId",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_VaccineCategoryVaccines_Vaccines_VaccinesVaccineId",
-                        column: x => x.VaccinesVaccineId,
-                        principalTable: "Vaccines",
-                        principalColumn: "VaccineId",
                         onDelete: ReferentialAction.Cascade);
                 });
 
@@ -390,6 +397,11 @@ namespace MyVaccine.WebApi.Migrations
                 column: "UsersUserId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Users_AspNetUserId",
+                table: "Users",
+                column: "AspNetUserId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_VaccineCategoryVaccines_VaccinesVaccineId",
                 table: "VaccineCategoryVaccines",
                 column: "VaccinesVaccineId");
@@ -444,9 +456,6 @@ namespace MyVaccine.WebApi.Migrations
                 name: "AspNetRoles");
 
             migrationBuilder.DropTable(
-                name: "AspNetUsers");
-
-            migrationBuilder.DropTable(
                 name: "FamilyGroups");
 
             migrationBuilder.DropTable(
@@ -460,6 +469,9 @@ namespace MyVaccine.WebApi.Migrations
 
             migrationBuilder.DropTable(
                 name: "Users");
+
+            migrationBuilder.DropTable(
+                name: "AspNetUsers");
         }
     }
 }
